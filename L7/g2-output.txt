@@ -1,0 +1,402 @@
+FIRST(<action>) = { disable, enable, start, stop }
+FIRST(<boolean>) = { false, true }
+FIRST(<command>) = { disable, enable, start, stop }
+FIRST(<condition>) = { autostart, status }
+FIRST(<conditional>) = { if }
+FIRST(<else_clause>) = { else, epsilon }
+FIRST(<group_dec>) = { group }
+FIRST(<identifier>) = { id }
+FIRST(<identifier_list>) = { id }
+FIRST(<identifier_list_tail>) = { ,, epsilon }
+FIRST(<loop>) = { for }
+FIRST(<process_body>) = { epsilon, { }
+FIRST(<process_dec>) = { process }
+FIRST(<program>) = { disable, enable, for, group, if, process, start, stop }
+FIRST(<state>) = { ERROR, RUNNING, STOPPED }
+FIRST(<statement>) = { disable, enable, for, group, if, process, start, stop }
+FIRST(<statements>) = { disable, enable, for, group, if, process, start, stop }
+FIRST(<statements_tail>) = { disable, enable, epsilon, for, group, if, process, start, stop }
+FOLLOW(<action>) = { ( }
+FOLLOW(<boolean>) = { ) }
+FOLLOW(<command>) = { $, disable, enable, for, group, if, process, start, stop, } }
+FOLLOW(<condition>) = { ) }
+FOLLOW(<conditional>) = { $, disable, enable, for, group, if, process, start, stop, } }
+FOLLOW(<else_clause>) = { $, disable, enable, for, group, if, process, start, stop, } }
+FOLLOW(<group_dec>) = { $, disable, enable, for, group, if, process, start, stop, } }
+FOLLOW(<identifier>) = { ), ,, ;, =, ], in, {, } }
+FOLLOW(<identifier_list>) = { ], } }
+FOLLOW(<identifier_list_tail>) = { ], } }
+FOLLOW(<loop>) = { $, disable, enable, for, group, if, process, start, stop, } }
+FOLLOW(<process_body>) = { ; }
+FOLLOW(<process_dec>) = { $, disable, enable, for, group, if, process, start, stop, } }
+FOLLOW(<program>) = { $ }
+FOLLOW(<state>) = { ) }
+FOLLOW(<statement>) = { $, disable, enable, for, group, if, process, start, stop, } }
+FOLLOW(<statements>) = { $, } }
+FOLLOW(<statements_tail>) = { $, } }
+LL(1) table: 71 entries, no conflicts
+  M[<action>, disable] = 21
+  M[<action>, enable] = 20
+  M[<action>, start] = 18
+  M[<action>, stop] = 19
+  M[<boolean>, false] = 32
+  M[<boolean>, true] = 31
+  M[<command>, disable] = 17
+  M[<command>, enable] = 17
+  M[<command>, start] = 17
+  M[<command>, stop] = 17
+  M[<condition>, autostart] = 27
+  M[<condition>, status] = 26
+  M[<conditional>, if] = 22
+  M[<else_clause>, $] = 24
+  M[<else_clause>, disable] = 24
+  M[<else_clause>, else] = 23
+  M[<else_clause>, enable] = 24
+  M[<else_clause>, for] = 24
+  M[<else_clause>, group] = 24
+  M[<else_clause>, if] = 24
+  M[<else_clause>, process] = 24
+  M[<else_clause>, start] = 24
+  M[<else_clause>, stop] = 24
+  M[<else_clause>, }] = 24
+  M[<group_dec>, group] = 13
+  M[<identifier>, id] = 33
+  M[<identifier_list>, id] = 14
+  M[<identifier_list_tail>, ,] = 15
+  M[<identifier_list_tail>, ]] = 16
+  M[<identifier_list_tail>, }] = 16
+  M[<loop>, for] = 25
+  M[<process_body>, ;] = 12
+  M[<process_body>, {] = 11
+  M[<process_dec>, process] = 10
+  M[<program>, disable] = 1
+  M[<program>, enable] = 1
+  M[<program>, for] = 1
+  M[<program>, group] = 1
+  M[<program>, if] = 1
+  M[<program>, process] = 1
+  M[<program>, start] = 1
+  M[<program>, stop] = 1
+  M[<state>, ERROR] = 30
+  M[<state>, RUNNING] = 28
+  M[<state>, STOPPED] = 29
+  M[<statement>, disable] = 7
+  M[<statement>, enable] = 7
+  M[<statement>, for] = 9
+  M[<statement>, group] = 6
+  M[<statement>, if] = 8
+  M[<statement>, process] = 5
+  M[<statement>, start] = 7
+  M[<statement>, stop] = 7
+  M[<statements>, disable] = 2
+  M[<statements>, enable] = 2
+  M[<statements>, for] = 2
+  M[<statements>, group] = 2
+  M[<statements>, if] = 2
+  M[<statements>, process] = 2
+  M[<statements>, start] = 2
+  M[<statements>, stop] = 2
+  M[<statements_tail>, $] = 4
+  M[<statements_tail>, disable] = 3
+  M[<statements_tail>, enable] = 3
+  M[<statements_tail>, for] = 3
+  M[<statements_tail>, group] = 3
+  M[<statements_tail>, if] = 3
+  M[<statements_tail>, process] = 3
+  M[<statements_tail>, start] = 3
+  M[<statements_tail>, stop] = 3
+  M[<statements_tail>, }] = 4
+Input: process id ; process id { depends_on : id } ; process id { depends_on : id } ; group id = [ id , id ] ; disable ( id ) ; if ( autostart ( id ) == false ) { enable ( id ) ; } if ( status ( id ) == STOPPED ) { start ( id ) ; } for ( id in id ) { if ( status ( id ) == ERROR ) { stop ( id ) ; } if ( autostart ( id ) == false ) { enable ( id ) ; } start ( id ) ; } if ( status ( id ) == RUNNING ) { enable ( id ) ; start ( id ) ; } else { disable ( id ) ; stop ( id ) ; }
+Accepted
+Productions: 1, 2, 5, 10, 33, 12, 3, 5, 10, 33, 11, 14, 33, 16, 3, 5, 10, 33, 11, 14, 33, 16, 3, 6, 13, 33, 14, 33, 15, 33, 16, 3, 7, 17, 21, 33, 3, 8, 22, 27, 33, 32, 2, 7, 17, 20, 33, 4, 24, 3, 8, 22, 26, 33, 29, 2, 7, 17, 18, 33, 4, 24, 3, 9, 25, 33, 33, 2, 8, 22, 26, 33, 30, 2, 7, 17, 19, 33, 4, 24, 3, 8, 22, 27, 33, 32, 2, 7, 17, 20, 33, 4, 24, 3, 7, 17, 18, 33, 4, 3, 8, 22, 26, 33, 28, 2, 7, 17, 20, 33, 3, 7, 17, 18, 33, 4, 23, 2, 7, 17, 21, 33, 3, 7, 17, 19, 33, 4, 4
+
+Index | Symbol                   | Father | Right Sibling
+    1 | <program>                |     -1 |            -1
+    2 | <statements>             |      1 |            -1
+    3 | <statement>              |      2 |             4
+    4 | <statements_tail>        |      2 |            -1
+    5 | <process_dec>            |      3 |            -1
+    6 | process                  |      5 |             7
+    7 | <identifier>             |      5 |             8
+    8 | <process_body>           |      5 |             9
+    9 | ;                        |      5 |            -1
+   10 | id                       |      7 |            -1
+   11 | epsilon                  |      8 |            -1
+   12 | <statement>              |      4 |            13
+   13 | <statements_tail>        |      4 |            -1
+   14 | <process_dec>            |     12 |            -1
+   15 | process                  |     14 |            16
+   16 | <identifier>             |     14 |            17
+   17 | <process_body>           |     14 |            18
+   18 | ;                        |     14 |            -1
+   19 | id                       |     16 |            -1
+   20 | {                        |     17 |            21
+   21 | depends_on               |     17 |            22
+   22 | :                        |     17 |            23
+   23 | <identifier_list>        |     17 |            24
+   24 | }                        |     17 |            -1
+   25 | <identifier>             |     23 |            26
+   26 | <identifier_list_tail>   |     23 |            -1
+   27 | id                       |     25 |            -1
+   28 | epsilon                  |     26 |            -1
+   29 | <statement>              |     13 |            30
+   30 | <statements_tail>        |     13 |            -1
+   31 | <process_dec>            |     29 |            -1
+   32 | process                  |     31 |            33
+   33 | <identifier>             |     31 |            34
+   34 | <process_body>           |     31 |            35
+   35 | ;                        |     31 |            -1
+   36 | id                       |     33 |            -1
+   37 | {                        |     34 |            38
+   38 | depends_on               |     34 |            39
+   39 | :                        |     34 |            40
+   40 | <identifier_list>        |     34 |            41
+   41 | }                        |     34 |            -1
+   42 | <identifier>             |     40 |            43
+   43 | <identifier_list_tail>   |     40 |            -1
+   44 | id                       |     42 |            -1
+   45 | epsilon                  |     43 |            -1
+   46 | <statement>              |     30 |            47
+   47 | <statements_tail>        |     30 |            -1
+   48 | <group_dec>              |     46 |            -1
+   49 | group                    |     48 |            50
+   50 | <identifier>             |     48 |            51
+   51 | =                        |     48 |            52
+   52 | [                        |     48 |            53
+   53 | <identifier_list>        |     48 |            54
+   54 | ]                        |     48 |            55
+   55 | ;                        |     48 |            -1
+   56 | id                       |     50 |            -1
+   57 | <identifier>             |     53 |            58
+   58 | <identifier_list_tail>   |     53 |            -1
+   59 | id                       |     57 |            -1
+   60 | ,                        |     58 |            61
+   61 | <identifier>             |     58 |            62
+   62 | <identifier_list_tail>   |     58 |            -1
+   63 | id                       |     61 |            -1
+   64 | epsilon                  |     62 |            -1
+   65 | <statement>              |     47 |            66
+   66 | <statements_tail>        |     47 |            -1
+   67 | <command>                |     65 |            -1
+   68 | <action>                 |     67 |            69
+   69 | (                        |     67 |            70
+   70 | <identifier>             |     67 |            71
+   71 | )                        |     67 |            72
+   72 | ;                        |     67 |            -1
+   73 | disable                  |     68 |            -1
+   74 | id                       |     70 |            -1
+   75 | <statement>              |     66 |            76
+   76 | <statements_tail>        |     66 |            -1
+   77 | <conditional>            |     75 |            -1
+   78 | if                       |     77 |            79
+   79 | (                        |     77 |            80
+   80 | <condition>              |     77 |            81
+   81 | )                        |     77 |            82
+   82 | {                        |     77 |            83
+   83 | <statements>             |     77 |            84
+   84 | }                        |     77 |            85
+   85 | <else_clause>            |     77 |            -1
+   86 | autostart                |     80 |            87
+   87 | (                        |     80 |            88
+   88 | <identifier>             |     80 |            89
+   89 | )                        |     80 |            90
+   90 | ==                       |     80 |            91
+   91 | <boolean>                |     80 |            -1
+   92 | id                       |     88 |            -1
+   93 | false                    |     91 |            -1
+   94 | <statement>              |     83 |            95
+   95 | <statements_tail>        |     83 |            -1
+   96 | <command>                |     94 |            -1
+   97 | <action>                 |     96 |            98
+   98 | (                        |     96 |            99
+   99 | <identifier>             |     96 |           100
+  100 | )                        |     96 |           101
+  101 | ;                        |     96 |            -1
+  102 | enable                   |     97 |            -1
+  103 | id                       |     99 |            -1
+  104 | epsilon                  |     95 |            -1
+  105 | epsilon                  |     85 |            -1
+  106 | <statement>              |     76 |           107
+  107 | <statements_tail>        |     76 |            -1
+  108 | <conditional>            |    106 |            -1
+  109 | if                       |    108 |           110
+  110 | (                        |    108 |           111
+  111 | <condition>              |    108 |           112
+  112 | )                        |    108 |           113
+  113 | {                        |    108 |           114
+  114 | <statements>             |    108 |           115
+  115 | }                        |    108 |           116
+  116 | <else_clause>            |    108 |            -1
+  117 | status                   |    111 |           118
+  118 | (                        |    111 |           119
+  119 | <identifier>             |    111 |           120
+  120 | )                        |    111 |           121
+  121 | ==                       |    111 |           122
+  122 | <state>                  |    111 |            -1
+  123 | id                       |    119 |            -1
+  124 | STOPPED                  |    122 |            -1
+  125 | <statement>              |    114 |           126
+  126 | <statements_tail>        |    114 |            -1
+  127 | <command>                |    125 |            -1
+  128 | <action>                 |    127 |           129
+  129 | (                        |    127 |           130
+  130 | <identifier>             |    127 |           131
+  131 | )                        |    127 |           132
+  132 | ;                        |    127 |            -1
+  133 | start                    |    128 |            -1
+  134 | id                       |    130 |            -1
+  135 | epsilon                  |    126 |            -1
+  136 | epsilon                  |    116 |            -1
+  137 | <statement>              |    107 |           138
+  138 | <statements_tail>        |    107 |            -1
+  139 | <loop>                   |    137 |            -1
+  140 | for                      |    139 |           141
+  141 | (                        |    139 |           142
+  142 | <identifier>             |    139 |           143
+  143 | in                       |    139 |           144
+  144 | <identifier>             |    139 |           145
+  145 | )                        |    139 |           146
+  146 | {                        |    139 |           147
+  147 | <statements>             |    139 |           148
+  148 | }                        |    139 |            -1
+  149 | id                       |    142 |            -1
+  150 | id                       |    144 |            -1
+  151 | <statement>              |    147 |           152
+  152 | <statements_tail>        |    147 |            -1
+  153 | <conditional>            |    151 |            -1
+  154 | if                       |    153 |           155
+  155 | (                        |    153 |           156
+  156 | <condition>              |    153 |           157
+  157 | )                        |    153 |           158
+  158 | {                        |    153 |           159
+  159 | <statements>             |    153 |           160
+  160 | }                        |    153 |           161
+  161 | <else_clause>            |    153 |            -1
+  162 | status                   |    156 |           163
+  163 | (                        |    156 |           164
+  164 | <identifier>             |    156 |           165
+  165 | )                        |    156 |           166
+  166 | ==                       |    156 |           167
+  167 | <state>                  |    156 |            -1
+  168 | id                       |    164 |            -1
+  169 | ERROR                    |    167 |            -1
+  170 | <statement>              |    159 |           171
+  171 | <statements_tail>        |    159 |            -1
+  172 | <command>                |    170 |            -1
+  173 | <action>                 |    172 |           174
+  174 | (                        |    172 |           175
+  175 | <identifier>             |    172 |           176
+  176 | )                        |    172 |           177
+  177 | ;                        |    172 |            -1
+  178 | stop                     |    173 |            -1
+  179 | id                       |    175 |            -1
+  180 | epsilon                  |    171 |            -1
+  181 | epsilon                  |    161 |            -1
+  182 | <statement>              |    152 |           183
+  183 | <statements_tail>        |    152 |            -1
+  184 | <conditional>            |    182 |            -1
+  185 | if                       |    184 |           186
+  186 | (                        |    184 |           187
+  187 | <condition>              |    184 |           188
+  188 | )                        |    184 |           189
+  189 | {                        |    184 |           190
+  190 | <statements>             |    184 |           191
+  191 | }                        |    184 |           192
+  192 | <else_clause>            |    184 |            -1
+  193 | autostart                |    187 |           194
+  194 | (                        |    187 |           195
+  195 | <identifier>             |    187 |           196
+  196 | )                        |    187 |           197
+  197 | ==                       |    187 |           198
+  198 | <boolean>                |    187 |            -1
+  199 | id                       |    195 |            -1
+  200 | false                    |    198 |            -1
+  201 | <statement>              |    190 |           202
+  202 | <statements_tail>        |    190 |            -1
+  203 | <command>                |    201 |            -1
+  204 | <action>                 |    203 |           205
+  205 | (                        |    203 |           206
+  206 | <identifier>             |    203 |           207
+  207 | )                        |    203 |           208
+  208 | ;                        |    203 |            -1
+  209 | enable                   |    204 |            -1
+  210 | id                       |    206 |            -1
+  211 | epsilon                  |    202 |            -1
+  212 | epsilon                  |    192 |            -1
+  213 | <statement>              |    183 |           214
+  214 | <statements_tail>        |    183 |            -1
+  215 | <command>                |    213 |            -1
+  216 | <action>                 |    215 |           217
+  217 | (                        |    215 |           218
+  218 | <identifier>             |    215 |           219
+  219 | )                        |    215 |           220
+  220 | ;                        |    215 |            -1
+  221 | start                    |    216 |            -1
+  222 | id                       |    218 |            -1
+  223 | epsilon                  |    214 |            -1
+  224 | <statement>              |    138 |           225
+  225 | <statements_tail>        |    138 |            -1
+  226 | <conditional>            |    224 |            -1
+  227 | if                       |    226 |           228
+  228 | (                        |    226 |           229
+  229 | <condition>              |    226 |           230
+  230 | )                        |    226 |           231
+  231 | {                        |    226 |           232
+  232 | <statements>             |    226 |           233
+  233 | }                        |    226 |           234
+  234 | <else_clause>            |    226 |            -1
+  235 | status                   |    229 |           236
+  236 | (                        |    229 |           237
+  237 | <identifier>             |    229 |           238
+  238 | )                        |    229 |           239
+  239 | ==                       |    229 |           240
+  240 | <state>                  |    229 |            -1
+  241 | id                       |    237 |            -1
+  242 | RUNNING                  |    240 |            -1
+  243 | <statement>              |    232 |           244
+  244 | <statements_tail>        |    232 |            -1
+  245 | <command>                |    243 |            -1
+  246 | <action>                 |    245 |           247
+  247 | (                        |    245 |           248
+  248 | <identifier>             |    245 |           249
+  249 | )                        |    245 |           250
+  250 | ;                        |    245 |            -1
+  251 | enable                   |    246 |            -1
+  252 | id                       |    248 |            -1
+  253 | <statement>              |    244 |           254
+  254 | <statements_tail>        |    244 |            -1
+  255 | <command>                |    253 |            -1
+  256 | <action>                 |    255 |           257
+  257 | (                        |    255 |           258
+  258 | <identifier>             |    255 |           259
+  259 | )                        |    255 |           260
+  260 | ;                        |    255 |            -1
+  261 | start                    |    256 |            -1
+  262 | id                       |    258 |            -1
+  263 | epsilon                  |    254 |            -1
+  264 | else                     |    234 |           265
+  265 | {                        |    234 |           266
+  266 | <statements>             |    234 |           267
+  267 | }                        |    234 |            -1
+  268 | <statement>              |    266 |           269
+  269 | <statements_tail>        |    266 |            -1
+  270 | <command>                |    268 |            -1
+  271 | <action>                 |    270 |           272
+  272 | (                        |    270 |           273
+  273 | <identifier>             |    270 |           274
+  274 | )                        |    270 |           275
+  275 | ;                        |    270 |            -1
+  276 | disable                  |    271 |            -1
+  277 | id                       |    273 |            -1
+  278 | <statement>              |    269 |           279
+  279 | <statements_tail>        |    269 |            -1
+  280 | <command>                |    278 |            -1
+  281 | <action>                 |    280 |           282
+  282 | (                        |    280 |           283
+  283 | <identifier>             |    280 |           284
+  284 | )                        |    280 |           285
+  285 | ;                        |    280 |            -1
+  286 | stop                     |    281 |            -1
+  287 | id                       |    283 |            -1
+  288 | epsilon                  |    279 |            -1
+  289 | epsilon                  |    225 |            -1

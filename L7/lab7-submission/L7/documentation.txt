@@ -1,0 +1,32 @@
+Lab 7 - LL(1) parser
+
+The goal of this lab was to implement an LL(1) parser and use it with the
+process-management language from Lab 6.
+
+The parser reads a grammar from a text file. The first production gives the
+start symbol, and productions are numbered in the order they appear in the
+file. I compute FIRST and FOLLOW until the sets stop changing. For each
+production, I use FIRST of its right-hand side to fill the parsing table.
+If the right-hand side can produce epsilon, I also use FOLLOW of the
+left-hand side. If two productions need the same table cell, the parser
+reports a conflict.
+
+During parsing, I keep a stack of symbols and look at the next input token.
+When the top of the stack is a terminal, it has to match that token. When
+it is a nonterminal, the table tells me which production to use. The parser
+records the production numbers in the order it uses them. For the sequence
+example, I used the sample grammar in g1.txt because the handout mentions
+the seminar grammar without giving its productions.
+
+For the Mini-DSL, I adapted the Lab 6 grammar by rewriting the statement
+and identifier lists. Each list starts with one required item and then
+has a tail that can be empty. This lets the parser use one token to decide
+whether to continue the list. For this part, the input comes from the
+Program Internal Form (PIF). The parser uses the token names and treats
+identifiers as id.
+
+I represent the parse tree as a table. Each row has a node index, a symbol,
+its father index, and its right sibling index. The father is the node that
+was expanded to create the current node. The right sibling is the next
+child of the same father. I use -1 when there is no father or right
+sibling. An epsilon production is shown as a leaf and uses no input token.
