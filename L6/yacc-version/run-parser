@@ -1,0 +1,27 @@
+#!/bin/sh
+set -eu
+
+if [ "$#" -ne 2 ]; then
+    echo "Usage: $0 GRAMMAR.txt PIF.csv" >&2
+    exit 2
+fi
+
+case "$1" in
+    /*) grammar=$1 ;;
+    *) grammar=$PWD/$1 ;;
+esac
+
+script_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+build_dir=$(mktemp -d)
+trap 'rm -rf -- "$build_dir"' EXIT
+trap 'exit 1' HUP INT TERM
+
+(
+    cd "$build_dir"
+    cp -- "$script_dir/main.c" "$script_dir/pif.h" .
+    awk -f "$script_dir/grammar-to-yacc.awk" "$script_dir/parser.y" "$grammar" > grammar.y
+    yacc -d grammar.y
+    cc -std=c99 -Wall -Wextra -o dsl-parser y.tab.c main.c
+)
+
+"$build_dir/dsl-parser" --pif "$2"

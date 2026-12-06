@@ -1,0 +1,31 @@
+program ::= statements
+statements ::= statement
+statements ::= statement statements
+statement ::= process_dec
+statement ::= group_dec
+statement ::= command
+statement ::= conditional
+statement ::= loop
+process_dec ::= 'process' identifier process_body ';'
+process_body ::= '{' 'depends_on' ':' identifier_list '}'
+process_body ::= epsilon
+group_dec ::= 'group' identifier '=' '[' identifier_list ']' ';'
+identifier_list ::= identifier
+identifier_list ::= identifier ',' identifier_list
+command ::= action '(' identifier ')' ';'
+action ::= 'start'
+action ::= 'stop'
+action ::= 'enable'
+action ::= 'disable'
+conditional ::= 'if' '(' condition ')' '{' statements '}' else_clause
+else_clause ::= 'else' '{' statements '}'
+else_clause ::= epsilon
+loop ::= 'for' '(' identifier 'in' identifier ')' '{' statements '}'
+condition ::= 'status' '(' identifier ')' '==' state
+condition ::= 'autostart' '(' identifier ')' '==' boolean
+state ::= 'RUNNING'
+state ::= 'STOPPED'
+state ::= 'ERROR'
+boolean ::= 'true'
+boolean ::= 'false'
+identifier ::= id
