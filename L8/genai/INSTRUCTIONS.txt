@@ -1,0 +1,16 @@
+Lab 8 — Compile and run the GenAI C parser
+
+Put parser.c, grammar.h, and your 10k.txt in the same folder.
+Open a terminal in that folder.
+
+Compile
+    cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic parser.c -o genai-parser
+
+Run and print the production sequence
+    ./genai-parser 10k.txt
+
+Run and also print the father–sibling parse tree
+    ./genai-parser --tree 10k.txt
+
+Use your actual PIF filename if it differs from 10k.txt. The parser
+accepts Lab 7 token-first CSV PIF files with the header Token,ST Reference.
