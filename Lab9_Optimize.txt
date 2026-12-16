@@ -1,0 +1,187 @@
+================================================================================
+Lab 8: COMPILER CODE OPTIMIZATION WITH GENAI
+================================================================================
+
+Course Module: Formal Languages and Compiler Design (FLCD)
+Assignment Type: Team of 2 Students (or Individual)
+Duration: 1 Week
+Minimal Requirement: Implement and demonstrate at least 2 compiler optimizations
+                     using GenAI on your Mini-DSL (e.g., IoT-Script), OR on a
+                     classical programming language (C/Python) ONLY if your
+                     Mini-DSL lacks loops, variables, or expressions.
+
+--------------------------------------------------------------------------------
+1. ASSIGNMENT OVERVIEW & PEDAGOGICAL GOALS
+--------------------------------------------------------------------------------
+In a compiler pipeline, Code Optimization sits between Syntax/Semantic 
+Analysis (the Parser) and Target Code Generation. Its goal is to transform an 
+input program into a SEMANTICALLY EQUIVALENT program that runs faster, uses 
+less memory, or executes fewer instructions.
+
+In this 1-week lab, you will use Generative AI as an optimization engine to:
+1. Identify inefficient patterns in your Mini-DSL programs.
+2. Engineer structured prompts that instruct GenAI to apply at least 2 classic 
+   compiler optimizations while preserving exact program behavior.
+3. Document the prompts, unoptimized inputs, optimized outputs, and proof 
+   that program semantics did not change.
+
+--------------------------------------------------------------------------------
+2. WHICH OPTIMIZATIONS CAN YOU USE IN YOUR MINI-DSL?
+--------------------------------------------------------------------------------
+If your Mini-DSL supports variable declarations, arithmetic expressions, 
+conditionals, and loops, optimize your Mini-DSL directly! Pick any 2 (or more) 
+from this standard compiler checklist:
+
+1) Constant Folding
+   - What it does: Evaluates constant expressions at compile time instead of 
+     runtime (e.g., 2 + 3 * 4  -->  14).
+   - Works best when: Your language has arithmetic or boolean operators 
+     (+, -, *, /, >, ==).
+
+2) Constant Propagation
+   - What it does: Replaces variables holding known constant values with 
+     those constants (e.g., number x = 5; y = x + 1;  -->  y = 6;).
+   - Works best when: Variables are assigned constants and read later.
+
+3) Dead Code Elimination (DCE)
+   - What it does: Removes unreachable branches (if (false) { ... }) or 
+     assignments to variables that are never read again.
+   - Works best when: Your language has if/else blocks or unused variables.
+
+4) Common Subexpression Elimination (CSE)
+   - What it does: Computes repeated identical expressions once into a 
+     temporary variable instead of recalculating them multiple times.
+   - Works best when: The same formula (e.g., (a + b) * 2) appears twice.
+
+5) Loop-Invariant Code Motion
+   - What it does: Moves calculations whose values never change inside a loop 
+     to BEFORE the loop starts.
+   - Works best when: Your language has while/for loops containing constant math.
+
+--------------------------------------------------------------------------------
+3. CONCRETE WALKTHROUGH EXAMPLE (WITH PROMPTS & INPUT/OUTPUT)
+--------------------------------------------------------------------------------
+Below is a complete example showing how to document 2 optimizations for your 
+documentation deliverable.
+
+================================================================================
+OPTIMIZATION 1: CONSTANT FOLDING & CONSTANT PROPAGATION
+================================================================================
+
+--- Input Program (unoptimized_1.iot) ---
+number base_temp = 20;
+number offset = 2 + 3 * 4;
+number threshold = base_temp + offset;
+number sensor_val = read_sensor();
+
+if (sensor_val > threshold) {
+    print(threshold);
+}
+
+--- Prompt Given to GenAI ---
+"Act as a compiler optimization pass for my custom Mini-DSL (IoT-Script). Apply 
+Constant Folding and Constant Propagation to the following IoT-Script code. 
+Rules:
+(1) Pre-calculate all constant arithmetic expressions at compile time,
+(2) Propagate known constant variable values forward,
+(3) Preserve exact program semantics and valid IoT-Script syntax, and
+(4) Do not remove variables that are still read by print() or if()."
+
+--- Output Program (optimized_1.iot) ---
+number base_temp = 20;
+number offset = 14;
+number threshold = 34;
+number sensor_val = read_sensor();
+
+if (sensor_val > 34) {
+    print(34);
+}
+
+--- Why This Is Valid (Explanation for Documentation) ---
+- Constant Folding: '2 + 3 * 4' was evaluated at compile time to '14' 
+  (respecting operator precedence).
+- Constant Propagation: Because 'base_temp' (20) and 'offset' (14) are never 
+  reassigned before 'threshold', 'threshold' folds to '34', and '34' is 
+  propagated directly into the 'if' condition and 'print' statement—eliminating 
+  3 runtime additions/multiplications.
+
+================================================================================
+OPTIMIZATION 2: DEAD CODE ELIMINATION (DCE) & LOOP-INVARIANT CODE MOTION
+================================================================================
+
+--- Input Program (unoptimized_2.iot) ---
+number debug_mode = 0;
+number limit = 100;
+number unused_flag = 99;
+number i = 0;
+
+if (debug_mode == 1) {
+    print(999);
+}
+
+while (i < 10) {
+    number max_allowed = limit * 2 + 50;
+    print(max_allowed);
+    i = i + 1;
+}
+
+--- Prompt Given to GenAI ---
+"Apply Dead Code Elimination and Loop-Invariant Code Motion to this IoT-Script 
+program. Remove unused variable assignments and unreachable 'if' branches where 
+the condition evaluates to false at compile time. Move any loop-invariant 
+calculations outside the 'while' loop without changing observable output."
+
+--- Output Program (optimized_2.iot) ---
+number limit = 100;
+number i = 0;
+number max_allowed = 250;
+
+while (i < 10) {
+    print(max_allowed);
+    i = i + 1;
+}
+
+--- Why This Is Valid (Explanation for Documentation) ---
+- Dead Code Elimination: 'unused_flag' is never read anywhere, and 
+  'if (debug_mode == 1)' is permanently false (0 == 1), so both are safely 
+  deleted.
+- Loop-Invariant Code Motion: 'limit * 2 + 50' does not depend on the loop 
+  counter 'i'. Moving it before the 'while' loop (and folding it to 250) 
+  avoids recalculating '100 * 2 + 50' 10 times during execution.
+
+--------------------------------------------------------------------------------
+4. COMMON PITFALLS TO WATCH OUT FOR (VALIDATION CHECK!)
+--------------------------------------------------------------------------------
+GenAI can occasionally over-optimize and break your program. Before submitting, 
+verify that the AI did NOT make these 3 mistakes:
+
+1. Deleting Side Effects:
+   If a statement calls an I/O or hardware function (e.g., 
+   'number x = read_sensor();'), the AI must NOT delete it even if 'x' is 
+   unused, because 'read_sensor()' interacts with external hardware/state.
+
+2. Inventing New Syntax:
+   Make sure the AI outputs valid Mini-DSL syntax (keeping semicolons ';' and 
+   your exact keywords like 'number') rather than slipping into C or Python.
+
+3. Breaking Variable Reassignments:
+   If 'x = 5;' is later changed to 'x = 10;' inside an 'if' block, 'x' cannot 
+   be propagated as '5' after the 'if' block.
+
+--------------------------------------------------------------------------------
+5. DELIVERABLES CHECKLIST (DUE IN 1 WEEK)
+--------------------------------------------------------------------------------
+Submit 1 Documentation File (doc.pdf or doc.md) containing:
+[ ] 1. Language Overview: Brief reminder of your Mini-DSL syntax (or 
+       justification if using a classical programming language).
+[ ] 2. Optimization 1 Section:
+       - Name & theoretical definition of the optimization.
+       - Exact Prompt sent to GenAI.
+       - Input (unoptimized code) and Output (optimized code).
+       - Verification notes (confirming syntax validity & identical output).
+[ ] 3. Optimization 2 Section:
+       - Name & theoretical definition of the second optimization.
+       - Exact Prompt sent to GenAI.
+       - Input (unoptimized code) and Output (optimized code).
+       - Verification notes (confirming syntax validity & identical output).
+================================================================================

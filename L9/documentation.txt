@@ -1,0 +1,302 @@
+Lab 9 - Code Optimization with GenAI
+
+The goal of this lab was to use GenAI to apply at least two classic compiler
+optimizations to programs written in my process-management Mini-DSL
+(process-lang), while making sure the optimized code stays valid and keeps the
+exact same behavior.
+
+Because process-lang has declarations, if/else branches, and for-loops, I did
+not need to switch to C or Python. I applied both optimizations directly to
+process-lang programs, and then checked every input and output file with a
+C LL(1) parser (parser.c) using mini-dsl.grammar.
+
+
+1. Language Overview (process-lang)
+--------------------------------------------------------------------------------
+process-lang is a small scripting language for starting, stopping, and
+configuring system services and their dependencies.
+
+Main constructs:
+- process <id>; or process <id> { depends_on: <id>, ... };
+  Declares a service and its dependencies. Stopping a dependency also stops
+  services that depend on it.
+- group <id> = [ <id>, ... ];
+  Declares a non-empty list of services to iterate over.
+- start(<id>); / stop(<id>);
+  Changes a service's runtime status (RUNNING, STOPPED, ERROR).
+- enable(<id>); / disable(<id>);
+  Sets a service's autostart flag (true or false) without starting or stopping
+  the service itself.
+- if (status(<id>) == <state>) { ... } [else { ... }]
+  if (autostart(<id>) == <boolean>) { ... } [else { ... }]
+  Branches on the current status or autostart state of a service.
+- for (<id> in <group>) { ... }
+  Runs the body once for each service in the group.
+
+Grammar (mini-dsl.grammar, left-factored for LL(1) parsing, with identifiers
+[A-Za-z][A-Za-z0-9_]* matched as the id token by parser.c):
+
+  <program> ::= <statements>
+  <statements> ::= <statement> <statements_tail>
+  <statements_tail> ::= <statement> <statements_tail>
+  <statements_tail> ::= epsilon
+  <statement> ::= <process_dec>
+  <statement> ::= <group_dec>
+  <statement> ::= <command>
+  <statement> ::= <conditional>
+  <statement> ::= <loop>
+  <process_dec> ::= process <identifier> <process_body> ;
+  <process_body> ::= { depends_on : <identifier_list> }
+  <process_body> ::= epsilon
+  <group_dec> ::= group <identifier> = [ <identifier_list> ] ;
+  <identifier_list> ::= <identifier> <identifier_list_tail>
+  <identifier_list_tail> ::= , <identifier> <identifier_list_tail>
+  <identifier_list_tail> ::= epsilon
+  <command> ::= <action> ( <identifier> ) ;
+  <action> ::= start
+  <action> ::= stop
+  <action> ::= enable
+  <action> ::= disable
+  <conditional> ::= if ( <condition> ) { <statements> } <else_clause>
+  <else_clause> ::= else { <statements> }
+  <else_clause> ::= epsilon
+  <loop> ::= for ( <identifier> in <identifier> ) { <statements> }
+  <condition> ::= status ( <identifier> ) == <state>
+  <condition> ::= autostart ( <identifier> ) == <boolean>
+  <state> ::= RUNNING
+  <state> ::= STOPPED
+  <state> ::= ERROR
+  <boolean> ::= true
+  <boolean> ::= false
+  <identifier> ::= id
+
+
+2. Optimization 1: Dead Code Elimination (DCE)
+--------------------------------------------------------------------------------
+What it is:
+Dead Code Elimination removes parts of a program that cannot affect its output
+or runtime state: unused declarations and conditional branches whose condition
+is already known to be false at that point.
+
+Prompt sent to GenAI:
+  "Optimize this process-lang program using Dead Code Elimination (DCE).
+  Remove any group declaration that is never used in a loop. Also track the
+  autostart state set by enable(x) and disable(x), and remove unreachable
+  if/else branches whose condition is already known to be false (keeping the
+  statements from the taken branch if needed). Do not remove reachable
+  commands like start, stop, enable, or disable, do not guess runtime status(),
+  and keep valid process-lang syntax with no comments."
+
+Input (opt1_dce_unoptimized.dsl):
+  process net;
+  process db { depends_on: net };
+  process cache { depends_on: net };
+  process api { depends_on: db, cache };
+
+  group data_tier = [db, cache];
+  group unused_backup = [net, api];
+
+  enable(net);
+  if (autostart(net) == false) {
+      enable(net);
+      start(net);
+  }
+
+  if (autostart(net) == true) {
+      start(net);
+  } else {
+      disable(net);
+  }
+
+  for (node in data_tier) {
+      if (autostart(node) == false) {
+          enable(node);
+      }
+      start(node);
+  }
+
+  disable(api);
+  if (autostart(api) == true) {
+      disable(api);
+  }
+
+  if (status(db) == RUNNING) {
+      start(api);
+  }
+
+Output (opt1_dce_optimized.dsl):
+  process net;
+  process db { depends_on: net };
+  process cache { depends_on: net };
+  process api { depends_on: db, cache };
+
+  group data_tier = [db, cache];
+
+  enable(net);
+  start(net);
+
+  for (node in data_tier) {
+      if (autostart(node) == false) {
+          enable(node);
+      }
+      start(node);
+  }
+
+  disable(api);
+
+  if (status(db) == RUNNING) {
+      start(api);
+  }
+
+Why the behavior stays the same:
+- group unused_backup = [net, api]; is never used in any for-loop and does not
+  declare a process or dependency, so removing it changes nothing.
+- Right after enable(net);, autostart(net) is guaranteed to be true. Because
+  of that, if (autostart(net) == false) can never run, and the next conditional
+  if (autostart(net) == true) { start(net); } else { disable(net); } always
+  takes the true branch, so it simplifies to start(net); and the else block
+  is removed.
+- Right after disable(api);, autostart(api) is false, so
+  if (autostart(api) == true) { disable(api); } is unreachable and removed.
+- The loop check on each node's autostart and the runtime check
+  if (status(db) == RUNNING) depend on runtime state, so both are kept.
+
+Parser and timing check (--time, 100000 runs):
+Both files are accepted by ./parser mini-dsl.grammar ... with exit code 0.
+Removing the dead code drops the token count from 163 to 98, productions from
+148 to 94, and parse-tree nodes from 329 to 203. It also cuts group
+declarations per run from 2 to 1 and condition checks from 6 to 3, while
+keeping all 8 reachable commands and the exact same final state
+(net=RUNNING/true, db=RUNNING/true, cache=RUNNING/true, api=RUNNING/false).
+Measured CPU time across 100000 runs:
+- Lexing time:    1506.674 ms (15.0667 us/run) -> 852.190 ms (8.5219 us/run)
+- Parsing time:    203.258 ms ( 2.0326 us/run) -> 126.618 ms (1.2662 us/run)
+- Execution time:   99.934 ms ( 0.9993 us/run) ->  77.656 ms (0.7766 us/run)
+
+
+3. Optimization 2: Loop-Invariant Code Motion (LICM)
+--------------------------------------------------------------------------------
+What it is:
+Loop-Invariant Code Motion finds checks or operations inside a loop that do
+not depend on the loop variable and do not change across iterations, and moves
+them before the loop so they run once instead of once per element.
+
+Prompt sent to GenAI:
+  "Optimize this process-lang program using Loop-Invariant Code Motion (LICM).
+  Find any statements inside the for-loop that do not use the loop variable
+  and do not affect or depend on the items in the iterated group, and move them
+  right before the loop. Keep all statements that depend on the loop variable
+  inside the loop, keep dependency order intact (net before its dependents),
+  and keep valid process-lang syntax with no comments."
+
+Input (opt2_licm_unoptimized.dsl):
+  process net;
+  process audit;
+  process db { depends_on: net };
+  process cache { depends_on: net };
+  process worker { depends_on: net };
+  process api { depends_on: db, cache };
+
+  group data_tier = [db, cache, worker];
+
+  for (node in data_tier) {
+      if (status(net) == STOPPED) {
+          enable(net);
+          start(net);
+      }
+      if (autostart(audit) == false) {
+          enable(audit);
+      }
+      if (autostart(node) == false) {
+          enable(node);
+      }
+      start(node);
+  }
+
+  if (status(db) == RUNNING) {
+      enable(api);
+      start(api);
+  }
+
+Output (opt2_licm_optimized.dsl):
+  process net;
+  process audit;
+  process db { depends_on: net };
+  process cache { depends_on: net };
+  process worker { depends_on: net };
+  process api { depends_on: db, cache };
+
+  group data_tier = [db, cache, worker];
+
+  if (status(net) == STOPPED) {
+      enable(net);
+      start(net);
+  }
+  if (autostart(audit) == false) {
+      enable(audit);
+  }
+
+  for (node in data_tier) {
+      if (autostart(node) == false) {
+          enable(node);
+      }
+      start(node);
+  }
+
+  if (status(db) == RUNNING) {
+      enable(api);
+      start(api);
+  }
+
+Why the behavior stays the same:
+- In mini-dsl.grammar, <identifier_list> requires at least one identifier, so
+  data_tier is guaranteed to be non-empty (here it has 3 items: db, cache,
+  worker). That means the hoisted checks would always have executed at least
+  once in the original loop.
+- Neither net nor audit is inside data_tier, and starting db, cache, or worker
+  does not change net or audit. In the unoptimized version, the first iteration
+  starts net if it was STOPPED and enables audit if its autostart was false; on
+  the second and third iterations both conditions are already false and do
+  nothing. Moving them before the loop runs the same commands once.
+- Moving the net check before the loop also preserves dependency order, since
+  net is still started before db, cache, and worker.
+- For 3 items in data_tier, this avoids 4 redundant status/autostart checks
+  (2 checks instead of 6).
+
+Parser and timing check (--time, 100000 runs):
+Both files are accepted by ./parser mini-dsl.grammar ... with exit code 0
+(138 tokens, 130 productions, 285 parse-tree nodes in both versions, since
+statements are moved rather than deleted). Condition checks per run drop from
+10 to 6 while keeping all 11 commands and the exact same final state
+(net=RUNNING/true, audit=STOPPED/true, db=RUNNING/true, cache=RUNNING/true,
+worker=RUNNING/true, api=RUNNING/true).
+Measured CPU time across 100000 runs:
+- Lexing time:    1037.572 ms (10.3757 us/run) -> 1048.392 ms (10.4839 us/run)
+- Parsing time:    180.887 ms ( 1.8089 us/run) ->  179.107 ms ( 1.7911 us/run)
+- Execution time:  142.173 ms ( 1.4217 us/run) ->  117.902 ms ( 1.1790 us/run)
+
+
+4. Validation and Pitfall Checks
+--------------------------------------------------------------------------------
+1. Side effects preserved:
+   Reachable enable, start, and disable commands were never deleted. Only
+   unreachable branches and repeated loop-invariant checks were removed or moved.
+2. Valid Mini-DSL syntax:
+   No C/Python syntax or unsupported comment tokens were introduced. I compiled
+   and ran the C99 parser (parser.c) against mini-dsl.grammar:
+
+     gcc -std=c99 -O2 -Wall -Wextra -Werror -pedantic parser.c -o parser
+     ./parser mini-dsl.grammar opt1_dce_unoptimized.dsl
+     ./parser mini-dsl.grammar opt1_dce_optimized.dsl
+     ./parser mini-dsl.grammar opt2_licm_unoptimized.dsl
+     ./parser mini-dsl.grammar opt2_licm_optimized.dsl
+     ./parser --time mini-dsl.grammar opt1_dce_unoptimized.dsl
+     ./parser --time mini-dsl.grammar opt1_dce_optimized.dsl
+     ./parser --time mini-dsl.grammar opt2_licm_unoptimized.dsl
+     ./parser --time mini-dsl.grammar opt2_licm_optimized.dsl
+     ./parser --pif mini-dsl.grammar minimal.pif
+
+
+3. State transitions and dependencies respected:
+   enable(net) stays before start(net), net still starts before db/cache/worker,
+   and runtime checks on status(db) and autostart(node) were left intact.

@@ -1,0 +1,34 @@
+Lab 9 - LL(1) Parser & Mini-DSL Optimization Verification
+
+Files in this folder:
+  parser.c                 C99 LL(1) parser + built-in .dsl scanner
+  mini-dsl.grammar         process-lang LL(1) grammar (33 rules)
+  minimal.pif              Minimal PIF CSV example ("process net;")
+  opt1_dce_unoptimized.dsl Optimization 1 (Dead Code Elimination) input
+  opt1_dce_optimized.dsl   Optimization 1 (Dead Code Elimination) output
+  opt2_licm_unoptimized.dsl Optimization 2 (Loop-Invariant Code Motion) input
+  opt2_licm_optimized.dsl  Optimization 2 (Loop-Invariant Code Motion) output
+  documentation.txt        Lab 9 optimization documentation & prompts
+
+1. Compile with gcc:
+    gcc -std=c99 -O2 -Wall -Wextra -Werror -pedantic parser.c -o parser
+
+2. Parse a Mini-DSL (.dsl) source file directly with the grammar:
+    ./parser mini-dsl.grammar opt1_dce_unoptimized.dsl
+    ./parser mini-dsl.grammar opt1_dce_optimized.dsl
+    ./parser mini-dsl.grammar opt2_licm_unoptimized.dsl
+    ./parser mini-dsl.grammar opt2_licm_optimized.dsl
+
+3. Print the father-sibling parse tree as well:
+    ./parser --tree mini-dsl.grammar opt1_dce_optimized.dsl
+
+4. Parse and time lexing, parsing, and execution in C (--time runs 100000 times and prints token count + final service state):
+    ./parser --time mini-dsl.grammar opt1_dce_unoptimized.dsl
+    ./parser --time mini-dsl.grammar opt1_dce_optimized.dsl
+    ./parser --time mini-dsl.grammar opt2_licm_unoptimized.dsl
+    ./parser --time mini-dsl.grammar opt2_licm_optimized.dsl
+    ./parser --time --runs 50000 mini-dsl.grammar opt1_dce_optimized.dsl
+
+5. Parse a PIF CSV file (auto-detected or explicit --pif):
+    ./parser --pif mini-dsl.grammar minimal.pif
+    ./parser mini-dsl.grammar minimal.pif
